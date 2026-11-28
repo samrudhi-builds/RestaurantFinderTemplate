@@ -4,143 +4,67 @@ import RestaurantList from './components/RestaurantList';
 import SearchBar from './components/Searchbar';
 import LocationInput from './components/LocationInput';
 import Header from './components/Header';
+import sampleRestaurants from './restaurants';
+
+const distance = (restaurant) => Number.isFinite(restaurant.distance)
+  ? restaurant.distance
+  : Infinity;
 
 function App() {
   const [location, setLocation] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [restaurants, setRestaurants] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [showLocationError, setShowLocationError] = useState(false);
-  const searchComplete = restaurants !== null && !loading;
 
-  const handleSearch = () => {
+  const handleSearch = (event) => {
+    event.preventDefault();
     if (!location.trim()) {
       setShowLocationError(true);
       return;
     }
 
     setShowLocationError(false);
-    setLoading(true);
-    
-    const mockRestaurants = [
-      {
-        id: 1,
-        name: 'The Gourmet Kitchen',
-        cuisine: 'Italian',
-        rating: 4.5,
-        distance: 1.2,
-        price: '$$',
-        address: '123 Main St',
-        image: 'https://via.placeholder.com/300x200',
-        menuHighlights: ['Pasta Carbonara', 'Margherita Pizza', 'Tiramisu']
-      },
-      {
-        id: 2,
-        name: 'Sushi Paradise',
-        cuisine: 'Japanese',
-        rating: 4.7,
-        distance: 0.8,
-        price: '$$$',
-        address: '456 Oak Ave',
-        image: 'https://via.placeholder.com/300x200',
-        menuHighlights: ['Salmon Sashimi', 'California Roll', 'Miso Soup']
-      },
-      {
-        id: 3,
-        name: 'Taco Fiesta',
-        cuisine: 'Mexican',
-        rating: 4.3,
-        distance: 2.1,
-        price: '$',
-        address: '789 Pine Rd',
-        image: 'https://via.placeholder.com/300x200',
-        menuHighlights: ['Fish Tacos', 'Guacamole', 'Churros']
-      },
-      {
-        id: 4,
-        name: 'Burger Haven',
-        cuisine: 'American',
-        rating: 4.4,
-        distance: 1.5,
-        price: '$$',
-        address: '321 Elm St',
-        image: 'https://via.placeholder.com/300x200',
-        menuHighlights: ['Classic Burger', 'Sweet Potato Fries', 'Milkshake']
-      },
-      {
-        id: 5,
-        name: 'Spice Route',
-        cuisine: 'Indian',
-        rating: 4.6,
-        distance: 1.9,
-        price: '$$',
-        address: '654 Maple Dr',
-        image: 'https://via.placeholder.com/300x200',
-        menuHighlights: ['Butter Chicken', 'Garlic Naan', 'Samosas']
-      }
-    ];
-
     const query = searchQuery.trim().toLowerCase();
-    let filteredRestaurants = mockRestaurants;
-    if (query) {
-      filteredRestaurants = mockRestaurants.filter(
-        (restaurant) =>
-          restaurant.name.toLowerCase().includes(query) ||
-          restaurant.cuisine.toLowerCase().includes(query) ||
-          restaurant.menuHighlights.some(item => 
-            item.toLowerCase().includes(query)
-          )
+    const matches = sampleRestaurants.filter((restaurant) => {
+      const menu = Array.isArray(restaurant.menuHighlights) ? restaurant.menuHighlights : [];
+      return !query || [restaurant.name, restaurant.cuisine, ...menu].some(
+        (value) => typeof value === 'string' && value.toLowerCase().includes(query)
       );
-    }
-
-    filteredRestaurants.sort((a, b) => a.distance - b.distance);
-
-    setTimeout(() => {
-      setRestaurants(filteredRestaurants);
-      setLoading(false);
-    }, 500);
+    });
+    setRestaurants(matches.sort((a, b) => distance(a) - distance(b)));
   };
 
   return (
     <div className="App">
       <Header />
-      <div className="container">
-        <div className="search-section">
-          <h2>Where are you eating?</h2>
-          <p>The restaurants and distances in this demo are sample data.</p>
-          <LocationInput 
-            location={location} 
-            setLocation={setLocation}
-          />
+      <main className="container">
+        <form className="search-section" aria-labelledby="search-heading" onSubmit={handleSearch}>
+          <h2 id="search-heading">Where are you eating?</h2>
+          <p className="search-description">The restaurants and distances in this demo are sample data.</p>
+          <LocationInput location={location} setLocation={setLocation} />
           {showLocationError && !location.trim() && (
-            <p role="alert">Enter a city, address, or ZIP code, or use your current location.</p>
+            <p className="form-message" role="alert">Enter a city, address, or ZIP code, or use your current location.</p>
           )}
-          <SearchBar 
-            searchQuery={searchQuery} 
-            setSearchQuery={setSearchQuery}
-          />
-          <button 
-            className="search-button" 
-            onClick={handleSearch}
-            disabled={loading}
-          >
-            {loading ? 'Looking...' : 'Find Restaurants'}
-          </button>
-        </div>
-        
-        {searchComplete && restaurants.length > 0 && (
-          <div className="results-section">
-            <h3>We found {restaurants.length} place{restaurants.length !== 1 ? 's' : ''}</h3>
+          <SearchBar searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+          <button className="search-button" type="submit">Find Restaurants</button>
+        </form>
+
+        {restaurants !== null && restaurants.length > 0 && (
+          <section className="results-section" aria-labelledby="results-heading">
+            <h2 id="results-heading" aria-live="polite">
+              We found {restaurants.length} place{restaurants.length !== 1 ? 's' : ''}
+            </h2>
             <RestaurantList restaurants={restaurants} />
-          </div>
+          </section>
         )}
-        
-        {searchComplete && restaurants.length === 0 && (
+
+        {restaurants !== null && restaurants.length === 0 && (
           <div className="no-results" role="status">
-            <p>No matching restaurants. Try a different name, cuisine, or menu item.</p>
+            <h2>No matching restaurants</h2>
+            <p>Try a different name, cuisine, or menu item. Clear the search to see all samples.</p>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }
