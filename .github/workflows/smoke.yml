@@ -1,0 +1,117 @@
+name: Smoke test Restaurant Finder
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: frontend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build and run the existing test
+        run: |
+          node --version
+          npm ci --no-audit --no-fund
+          npm run build
+          npm test -- --watchAll=false --runInBand
+      - name: Smoke test production search and location in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/restaurant-smoke" --no-package-lock --no-audit --no-fund playwright@1.58.2
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build > "$RUNNER_TEMP/restaurant-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:4173/ > /dev/null
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { chromium } = require(process.env.RUNNER_TEMP + '/restaurant-smoke/node_modules/playwright');
+
+          async function open(browser, permission, options) {
+            const page = await browser.newPage(options);
+            await page.addInitScript((allow) => {
+              window.locationRequests = 0;
+              Object.defineProperty(navigator, 'geolocation', {
+                configurable: true,
+                value: {
+                  getCurrentPosition(success, error) {
+                    window.locationRequests += 1;
+                    setTimeout(() => allow
+                      ? success({ coords: { latitude: 19.076, longitude: 72.8777 } })
+                      : error({ code: 1 }), 0);
+                  },
+                },
+              });
+            }, permission);
+            await page.goto('http://127.0.0.1:4173/');
+            await page.getByRole('heading', { name: 'Restaurant Finder', exact: true }).waitFor();
+            assert.equal(await page.evaluate(() => window.locationRequests), 0);
+            return page;
+          }
+
+          async function main() {
+            const browser = await chromium.launch({ channel: 'chrome' });
+            try {
+              const desktop = await open(browser, false);
+              const find = desktop.getByRole('button', { name: 'Find Restaurants', exact: true });
+              const location = desktop.getByRole('textbox', { name: 'Location', exact: true });
+              const query = desktop.getByPlaceholder('What kind of food? (optional)', { exact: true });
+              await find.click();
+              await desktop.getByText('Enter a city, address, or ZIP code, or use your current location.', { exact: true }).waitFor();
+              await desktop.getByRole('button', { name: 'Use My Location', exact: true }).click();
+              await desktop.getByText(/Could not get your location/).waitFor();
+              assert.equal(await desktop.evaluate(() => window.locationRequests), 1);
+              await location.fill('Mumbai');
+              assert.equal(await desktop.locator('.no-results').count(), 0);
+              assert.equal(await desktop.locator('.restaurant-card').count(), 0);
+
+              for (const [term, name] of [[' jApANese ', 'Sushi Paradise'], ['Spice Route', 'Spice Route'], ['Fish Tacos', 'Taco Fiesta']]) {
+                await query.fill(term);
+                await find.click();
+                await desktop.getByRole('heading', { name, exact: true }).waitFor();
+                assert.equal(await desktop.locator('.restaurant-card').count(), 1);
+              }
+              await desktop.getByRole('button', { name: /See what's good here/ }).click();
+              await desktop.getByText('Fish Tacos', { exact: true }).waitFor();
+              await desktop.getByRole('button', { name: 'Hide menu', exact: true }).click();
+              assert.equal(await desktop.getByText('Fish Tacos', { exact: true }).count(), 0);
+              await query.fill('no such restaurant');
+              assert.equal(await desktop.locator('.no-results').count(), 0);
+              await find.click();
+              await desktop.getByText(/No matching restaurants/).waitFor();
+              assert.equal(await desktop.locator('.restaurant-card').count(), 0);
+              console.log('PASS desktop search by cuisine, name, and menu item; empty state; menu; denied location and manual fallback');
+
+              const mobile = await open(browser, true, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+              await mobile.getByRole('button', { name: 'Use My Location', exact: true }).tap();
+              await mobile.waitForFunction(() => document.querySelector('.location-field').value === '19.076, 72.8777');
+              assert.equal(await mobile.evaluate(() => window.locationRequests), 1);
+              await mobile.getByRole('button', { name: 'Find Restaurants', exact: true }).tap();
+              await mobile.getByText('We found 5 places', { exact: true }).waitFor();
+              assert.equal(await mobile.locator('.restaurant-card').count(), 5);
+              assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              console.log('PASS mobile-width layout, allowed geolocation on tap, and all five sample restaurants');
+            } finally {
+              await browser.close();
+            }
+          }
+
+          main().catch((error) => { console.error(error); process.exitCode = 1; });
+          NODE
