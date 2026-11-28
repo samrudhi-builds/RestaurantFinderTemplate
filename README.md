@@ -1,104 +1,28 @@
-# Restaurant Finder - React Frontend Template
+# Restaurant Finder
 
-A complete, production-ready React template for building restaurant finder applications. Features a modern UI with location-based search, restaurant cards, and menu highlights.
+A React frontend template for prototyping restaurant search. It includes five mock restaurants with sample ratings, distances, addresses, and menu highlights. The interface uses a brutalist design with hard shadows and responsive layouts.
 
-## Overview
+## Run locally
 
-This is a fully-functional frontend template with custom brutalist design, responsive layout, and clean component architecture. Use it as-is for prototypes or extend it with your own backend API for production applications.
+Use Node.js 22 and npm.
 
-## Features
-
-- **Location Search** - Manual entry or browser geolocation
-- **Smart Filtering** - Search by name, cuisine type, or menu items
-- **Restaurant Cards** - Rating, distance, price range, and address display
-- **Menu Highlights** - Expandable popular items section
-- **Responsive Design** - Mobile and desktop optimized
-- **Custom Styling** - Brutalist aesthetic with serif fonts and hard shadows
-- **Component Architecture** - Clean, reusable React components
-
-## Technologies Used
-
-- **React 18** - Modern React with hooks
-- **React Router** - For navigation
-- **React Icons** - Icon library
-- **CSS3** - Custom brutalist styling with hard shadows
-
-## Quick Start Guide
-
-### 1. Navigate to the frontend folder
-```bash
-cd frontend
-```
-
-### 2. Install dependencies (first time only)
-```bash
-npm install
-```
-
-### 3. Start the development server
-```bash
+```sh
+git clone https://github.com/samrudhi-builds/RestaurantFinderTemplate.git
+cd RestaurantFinderTemplate/frontend
+npm ci
 npm start
 ```
 
-The application will automatically open at [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000). From `frontend/`, use `npm test` to run the test suite or `npm run build` to create a production build in `build/`.
 
-## Available Scripts
+## Try the demo
 
-### `npm start`
-Runs the app in development mode at [http://localhost:3000](http://localhost:3000).
+1. Enter a city, address, or ZIP code, or select **Use My Location**. The browser requests location access when you select that button. You can type a location if access is denied or unavailable.
+2. Search by restaurant name, cuisine, or menu item. Leave the search field blank to see all five sample restaurants.
+3. Expand a card to view its menu highlights.
 
-### `npm test`
-Launches the test runner in interactive watch mode.
-
-### `npm run build`
-Builds the app for production to the `build` folder.
-
-## Project Structure
-
-```
-frontend/
-├── public/
-│   ├── index.html
-│   ├── manifest.json
-│   └── robots.txt
-├── src/
-│   ├── components/
-│   │   ├── Header.js & Header.css
-│   │   ├── Searchbar.js & Searchbar.css
-│   │   ├── LocationInput.js & LocationInput.css
-│   │   ├── RestaurantList.js & RestaurantList.css
-│   │   └── RestaurantCard.js & RestaurantCard.css
-│   ├── App.js & App.css
-│   ├── index.js & index.css
-│   └── reportWebVitals.js
-└── package.json
-```
-
-## Usage
-
-The template includes mock restaurant data for demonstration. To connect your own data source, modify the `handleSearch` function in `frontend/src/App.js`:
-
-```javascript
-// Replace mock data with your API call
-const response = await fetch(`YOUR_API_URL?location=${location}&query=${searchQuery}`);
-const data = await response.json();
-setRestaurants(data);
-```
-
-## Extension Options
-
-This template is designed to work with any backend. Common integrations:
-
-- Google Places API
-- Yelp Fusion API
-- Custom REST or GraphQL API
-- Firebase/Supabase
-- Node.js + MongoDB/PostgreSQL
-
-## Contributing
-
-Feel free to use this template for your own projects! Contributions and improvements are welcome.
+The location field demonstrates the input flow. The same mock restaurants and fixed distances are available for every location. To connect a real data source, start with the search logic in [App.js](frontend/src/App.js).
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file for details.
+This template uses the [MIT License](LICENSE.md).
