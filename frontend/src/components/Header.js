@@ -6,7 +6,7 @@ function Header() {
     <header className="header">
       <div className="header-content">
         <h1>Restaurant Finder</h1>
-        <p>Find good food near you</p>
+        <p>Explore a sample menu by restaurant, cuisine, or dish.</p>
       </div>
     </header>
   );
