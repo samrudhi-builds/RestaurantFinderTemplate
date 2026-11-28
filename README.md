@@ -4,6 +4,8 @@ A reusable React frontend template for exploring fictional restaurants and menus
 
 [Live demo on Cloudflare Pages](https://restaurantfindertemplate.pages.dev/)
 
+[![Restaurant Finder search form above three restaurant cards with sushi, pho, and pizza photos](restaurant-finder-preview.jpg)](https://restaurantfindertemplate.pages.dev/)
+
 ## Features
 
 - Search seven sample restaurants by name, cuisine, or menu item.
