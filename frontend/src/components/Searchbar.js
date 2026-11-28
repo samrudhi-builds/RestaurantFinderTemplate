@@ -3,15 +3,16 @@ import './Searchbar.css';
 
 function SearchBar({ searchQuery, setSearchQuery }) {
   return (
-    <div className="search-bar">
+    <label className="search-bar">
+      <span className="field-label">Restaurant or food <span className="field-optional">(optional)</span></span>
       <input
-        type="text"
+        type="search"
         placeholder="What kind of food? (optional)"
         value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
+        onChange={(event) => setSearchQuery(event.target.value)}
         className="search-input"
       />
-    </div>
+    </label>
   );
 }
 
