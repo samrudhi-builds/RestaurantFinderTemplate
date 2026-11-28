@@ -23,11 +23,11 @@ function RestaurantCard({ restaurant }) {
       <div className="restaurant-info">
         <div className="restaurant-header">
           <h3>{name || 'Unnamed restaurant'}</h3>
-          {price && <span className="price" aria-label={`Price range ${price}`}>{price}</span>}
+          {price && <span className="price">{price}</span>}
         </div>
         <div className="restaurant-meta">
           {cuisine && <span className="cuisine">{cuisine}</span>}
-          {Number.isFinite(rating) && <span className="rating" aria-label={`Rated ${rating} out of 5`}>★ {rating}</span>}
+          {Number.isFinite(rating) && <span className="rating">★ {rating} / 5</span>}
           {Number.isFinite(distance) && <span className="distance">{distance} mi</span>}
         </div>
         {address && <p className="address">{address}</p>}
