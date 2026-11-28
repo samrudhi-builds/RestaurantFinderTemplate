@@ -3,85 +3,150 @@
   background: #f8f5f0;
 }
 
-.container {
-  max-width: 1140px;
-  margin: 0 auto;
-  padding: 25px 5px;
+.App .container,
+.App .header-content {
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
 }
 
-.search-section {
+.container {
+  padding: clamp(20px, 4vw, 40px) 0;
+}
+
+.search-section,
+.results-section,
+.no-results {
   background: #fff;
-  padding: 35px 7px;
   border: 2px solid #2c2416;
   border-radius: 3px;
   box-shadow: 5px 5px 0 #2c2416;
-  margin-bottom: 32px;
+  padding: clamp(16px, 3vw, 32px);
+}
+
+.search-section {
+  margin-bottom: 28px;
 }
 
 .search-section h2 {
   color: #2c2416;
-  margin-bottom: 28px;
-  font-size: 26px;
-  text-align: left;
+  font-size: clamp(23px, 4vw, 32px);
+  line-height: 1.15;
+}
+
+.search-description {
+  margin: 9px 0 24px;
+  color: #525252;
+  line-height: 1.5;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  color: #2c2416;
+}
+
+.field-optional {
+  color: #525252;
+  font-size: 0.9em;
+  font-weight: 400;
+}
+
+.App .search-bar {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.App .location-input {
+  margin-bottom: 14px;
+}
+
+.App .search-input::placeholder,
+.App .location-field::placeholder {
+  color: #666;
+}
+
+.form-message {
+  color: #7c2d12;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.form-message:empty {
+  margin: 0;
+}
+
+.App :is(input, button):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 3px;
 }
 
 .search-button {
   width: 100%;
-  padding: 14px 28px;
-  background: #d97706;
+  min-height: 46px;
+  padding: 12px 20px;
+  background: #92400e;
   color: #fff;
   border: 2px solid #2c2416;
   border-radius: 2px;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  margin-top: 22px;
-  font-family: 'Georgia', serif;
-  letter-spacing: 0.3px;
   box-shadow: 3px 3px 0 #2c2416;
+  cursor: pointer;
+  font: 700 17px Georgia, serif;
 }
 
-.search-button:hover:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #2c2416;
-  background: #b45309;
+.search-button:hover {
+  background: #78350f;
 }
 
-.search-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.App .location-button:disabled {
+  cursor: wait;
+  opacity: 0.75;
 }
 
-.results-section {
-  background: #fff;
-  padding: 32px 7px;
-  border: 2px solid #2c2416;
-  border-radius: 3px;
-  box-shadow: 5px 5px 0 #2c2416;
-}
-
-.results-section h3 {
-  color: #2c2416;
-  margin-bottom: 24px;
+.results-section h2,
+.no-results h2 {
   font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
+  color: #2c2416;
 }
 
 .no-results {
-  background: #fff;
-  padding: 38px 10px;
-  border: 2px solid #2c2416;
-  border-radius: 3px;
-  box-shadow: 5px 5px 0 #2c2416;
   text-align: center;
 }
 
 .no-results p {
   color: #525252;
-  font-size: 17px;
-  font-style: italic;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.App .restaurant-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+}
+
+.App .restaurant-photo {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  background: #f8f5f0;
+  border-bottom: 2px solid #2c2416;
+  overflow: hidden;
+}
+
+.App .restaurant-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.App .restaurant-info {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.photo-fallback {
+  color: #525252;
 }
