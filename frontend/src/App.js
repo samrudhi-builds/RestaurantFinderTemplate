@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import './App.css';
 import RestaurantList from './components/RestaurantList';
 import SearchBar from './components/Searchbar';
@@ -8,32 +8,18 @@ import Header from './components/Header';
 function App() {
   const [location, setLocation] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [restaurants, setRestaurants] = useState([]);
+  const [restaurants, setRestaurants] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [userLocation, setUserLocation] = useState(null);
+  const [showLocationError, setShowLocationError] = useState(false);
+  const searchComplete = restaurants !== null && !loading;
 
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserLocation({
-            lat: position.coords.latitude,
-            lng: position.coords.longitude
-          });
-        },
-        (error) => {
-          console.log('Error getting location:', error);
-        }
-      );
-    }
-  }, []);
-
-  const handleSearch = async () => {
-    if (!location && !userLocation) {
-      alert('Please enter a location or enable location services');
+  const handleSearch = () => {
+    if (!location.trim()) {
+      setShowLocationError(true);
       return;
     }
 
+    setShowLocationError(false);
     setLoading(true);
     
     const mockRestaurants = [
@@ -94,14 +80,15 @@ function App() {
       }
     ];
 
+    const query = searchQuery.trim().toLowerCase();
     let filteredRestaurants = mockRestaurants;
-    if (searchQuery) {
+    if (query) {
       filteredRestaurants = mockRestaurants.filter(
         (restaurant) =>
-          restaurant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          restaurant.cuisine.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          restaurant.name.toLowerCase().includes(query) ||
+          restaurant.cuisine.toLowerCase().includes(query) ||
           restaurant.menuHighlights.some(item => 
-            item.toLowerCase().includes(searchQuery.toLowerCase())
+            item.toLowerCase().includes(query)
           )
       );
     }
@@ -120,11 +107,14 @@ function App() {
       <div className="container">
         <div className="search-section">
           <h2>Where are you eating?</h2>
+          <p>The restaurants and distances in this demo are sample data.</p>
           <LocationInput 
             location={location} 
             setLocation={setLocation}
-            userLocation={userLocation}
           />
+          {showLocationError && !location.trim() && (
+            <p role="alert">Enter a city, address, or ZIP code, or use your current location.</p>
+          )}
           <SearchBar 
             searchQuery={searchQuery} 
             setSearchQuery={setSearchQuery}
@@ -138,16 +128,16 @@ function App() {
           </button>
         </div>
         
-        {restaurants.length > 0 && (
+        {searchComplete && restaurants.length > 0 && (
           <div className="results-section">
             <h3>We found {restaurants.length} place{restaurants.length !== 1 ? 's' : ''}</h3>
             <RestaurantList restaurants={restaurants} />
           </div>
         )}
         
-        {restaurants.length === 0 && !loading && location && (
-          <div className="no-results">
-            <p>Nothing here. Try searching somewhere else?</p>
+        {searchComplete && restaurants.length === 0 && (
+          <div className="no-results" role="status">
+            <p>No matching restaurants. Try a different name, cuisine, or menu item.</p>
           </div>
         )}
       </div>
