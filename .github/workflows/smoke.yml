@@ -1,4 +1,4 @@
-name: Smoke test Restaurant Finder
+name: Verify Restaurant Finder
 
 on:
   push:
@@ -11,8 +11,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: restaurant-finder-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  smoke:
+  verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
@@ -25,93 +29,50 @@ jobs:
           sparse-checkout: frontend
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '22.23.5'
           package-manager-cache: false
-      - name: Build and run the existing test
+      - name: Install, build, and run the React test
         run: |
           node --version
           npm ci --no-audit --no-fund
           npm run build
           npm test -- --watchAll=false --runInBand
-      - name: Smoke test production search and location in Chrome
+      - name: Audit dependencies and trace production modules
         run: |
+          npm audit --json > "$RUNNER_TEMP/restaurant-audit.json" || true
+          node - "$RUNNER_TEMP/restaurant-audit.json" <<'NODE'
+          const fs = require('node:fs');
+          const report = require(process.argv[2]);
+          if (!report.metadata?.vulnerabilities) throw new Error(JSON.stringify(report.error || 'No audit report received'));
+          const directory = 'build/static/js';
+          const modules = new Set();
+          for (const file of fs.readdirSync(directory).filter((name) => name.endsWith('.js.map'))) {
+            const map = JSON.parse(fs.readFileSync(directory + '/' + file, 'utf8'));
+            for (const source of map.sources) {
+              const match = source.match(/\/node_modules\/((?:@[^/]+\/)?[^/]+)/);
+              if (match) modules.add(match[1]);
+            }
+          }
+          if (modules.size === 0) throw new Error('Production module inventory is empty');
+          console.log('npm audit totals', JSON.stringify(report.metadata.vulnerabilities));
+          console.log('Modules in the production JavaScript', JSON.stringify([...modules].sort()));
+          console.log('Audit findings in shipped modules', JSON.stringify([...modules].filter((name) => report.vulnerabilities[name])));
+          console.log('Direct audit findings', JSON.stringify(Object.values(report.vulnerabilities).filter((item) => item.isDirect).map(({ name, severity }) => ({ name, severity }))));
+          console.log('Critical audit packages', JSON.stringify(Object.values(report.vulnerabilities).filter((item) => item.severity === 'critical').map(({ name }) => name)));
+          NODE
+      - name: Verify production search, location, images, and layout in Chrome
+        env:
+          SMOKE_SHOTS_DIR: ${{ runner.temp }}/restaurant-shots
+        run: |
+          mkdir -p "$SMOKE_SHOTS_DIR"
           npm install --prefix "$RUNNER_TEMP/restaurant-smoke" --no-package-lock --no-audit --no-fund playwright@1.58.2
           python3 -m http.server 4173 --bind 127.0.0.1 --directory build > "$RUNNER_TEMP/restaurant-server.log" 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:4173/ > /dev/null
-          node <<'NODE'
-          const assert = require('node:assert/strict');
-          const { chromium } = require(process.env.RUNNER_TEMP + '/restaurant-smoke/node_modules/playwright');
-
-          async function open(browser, permission, options) {
-            const page = await browser.newPage(options);
-            await page.addInitScript((allow) => {
-              window.locationRequests = 0;
-              Object.defineProperty(navigator, 'geolocation', {
-                configurable: true,
-                value: {
-                  getCurrentPosition(success, error) {
-                    window.locationRequests += 1;
-                    setTimeout(() => allow
-                      ? success({ coords: { latitude: 19.076, longitude: 72.8777 } })
-                      : error({ code: 1 }), 0);
-                  },
-                },
-              });
-            }, permission);
-            await page.goto('http://127.0.0.1:4173/');
-            await page.getByRole('heading', { name: 'Restaurant Finder', exact: true }).waitFor();
-            assert.equal(await page.evaluate(() => window.locationRequests), 0);
-            return page;
-          }
-
-          async function main() {
-            const browser = await chromium.launch({ channel: 'chrome' });
-            try {
-              const desktop = await open(browser, false);
-              const find = desktop.getByRole('button', { name: 'Find Restaurants', exact: true });
-              const location = desktop.getByRole('textbox', { name: 'Location', exact: true });
-              const query = desktop.getByPlaceholder('What kind of food? (optional)', { exact: true });
-              await find.click();
-              await desktop.getByText('Enter a city, address, or ZIP code, or use your current location.', { exact: true }).waitFor();
-              await desktop.getByRole('button', { name: 'Use My Location', exact: true }).click();
-              await desktop.getByText(/Could not get your location/).waitFor();
-              assert.equal(await desktop.evaluate(() => window.locationRequests), 1);
-              await location.fill('Mumbai');
-              assert.equal(await desktop.locator('.no-results').count(), 0);
-              assert.equal(await desktop.locator('.restaurant-card').count(), 0);
-
-              for (const [term, name] of [[' jApANese ', 'Sushi Paradise'], ['Spice Route', 'Spice Route'], ['Fish Tacos', 'Taco Fiesta']]) {
-                await query.fill(term);
-                await find.click();
-                await desktop.getByRole('heading', { name, exact: true }).waitFor();
-                assert.equal(await desktop.locator('.restaurant-card').count(), 1);
-              }
-              await desktop.getByRole('button', { name: /See what's good here/ }).click();
-              await desktop.getByText('Fish Tacos', { exact: true }).waitFor();
-              await desktop.getByRole('button', { name: 'Hide menu', exact: true }).click();
-              assert.equal(await desktop.getByText('Fish Tacos', { exact: true }).count(), 0);
-              await query.fill('no such restaurant');
-              assert.equal(await desktop.locator('.no-results').count(), 0);
-              await find.click();
-              await desktop.getByText(/No matching restaurants/).waitFor();
-              assert.equal(await desktop.locator('.restaurant-card').count(), 0);
-              console.log('PASS desktop search by cuisine, name, and menu item; empty state; menu; denied location and manual fallback');
-
-              const mobile = await open(browser, true, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-              await mobile.getByRole('button', { name: 'Use My Location', exact: true }).tap();
-              await mobile.waitForFunction(() => document.querySelector('.location-field').value === '19.076, 72.8777');
-              assert.equal(await mobile.evaluate(() => window.locationRequests), 1);
-              await mobile.getByRole('button', { name: 'Find Restaurants', exact: true }).tap();
-              await mobile.getByText('We found 5 places', { exact: true }).waitFor();
-              assert.equal(await mobile.locator('.restaurant-card').count(), 5);
-              assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-              console.log('PASS mobile-width layout, allowed geolocation on tap, and all five sample restaurants');
-            } finally {
-              await browser.close();
-            }
-          }
-
-          main().catch((error) => { console.error(error); process.exitCode = 1; });
-          NODE
+          node scripts/smoke.cjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: restaurant-finder-preview
+          path: ${{ runner.temp }}/restaurant-shots/*.png
+          if-no-files-found: error
