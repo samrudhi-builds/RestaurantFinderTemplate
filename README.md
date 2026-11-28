@@ -2,6 +2,8 @@
 
 A reusable React frontend template for exploring fictional restaurants and menus. The design uses bold serif type, strong borders, hard shadows, and food photography.
 
+[Live demo on Cloudflare Pages](https://restaurantfindertemplate.pages.dev/)
+
 ## Features
 
 - Search seven sample restaurants by name, cuisine, or menu item.
@@ -31,6 +33,8 @@ Open [localhost:3000](http://localhost:3000). Run the following from `frontend/`
 | `npm run build` | Write production assets to `frontend/build/` |
 
 See [Windows startup](COMMANDS.md) for the optional `start.bat` launcher. The [verification workflow](https://github.com/samrudhi-builds/RestaurantFinderTemplate/actions/workflows/smoke.yml) builds the app, reviews dependency advisories, and tests the production bundle in Chrome.
+
+The [verified production run](https://github.com/samrudhi-builds/RestaurantFinderTemplate/actions/runs/46156594242) passed on Node.js 22.23.5. Its npm audit reported 66 findings in the installed dependency tree, including four critical findings. The production JavaScript contains React, React DOM, and Scheduler, with zero matches against the audit. The critical entries resolve through Create React App development, build, or test tools.
 
 ## Stack and project structure
 
